@@ -1,0 +1,40 @@
+# herdr layout: the spaces herdr-up builds, in order. Copy it to ~/.config/herdr/spaces.yaml
+# and make it yours (the herdr-setup skill writes it with you from a short interview).
+#
+# Format: a small part of YAML that herdr-up reads with Python's standard library alone.
+#   spaces:            the one top-level key: a list, one item per area of your work, in order
+#     - name:          the space's name, as herdr shows it (unique, case ignored)
+#       folder:        the area's home folder. ~ is your home folder; a relative path is read
+#                      from your home folder. On WSL, the Windows C: drive is /mnt/c, so C:\Work is /mnt/c/Work.
+#       lead:          optional: the command for the Lead pane (default: claude). It runs only
+#                      when you ask: herdr-up --leads
+#       tabs:          optional: more tabs to keep in this space, each with:
+#         - name:      the tab's name (not "Lead": herdr-up makes the Lead tab itself)
+#           folder:    optional: the tab's folder (default: the space's folder; a relative path
+#                      is read from the space's folder)
+#
+# Rules: indent with spaces; put each key on its own line; a # starts a comment; quote a value
+# that starts with a special character ("..." or '...'). Lists in brackets, anchors and
+# multi-line values are not supported, and herdr-up says so with the line number.
+#
+# Run `herdr-up --dry-run` to see what it would do, then `herdr-up`. It adds what is missing and
+# never closes, renames or moves anything it did not make. A space or tab you delete from this
+# file stays in herdr until you close it yourself.
+
+spaces:
+  - name: Clients
+    folder: ~/work/clients
+    tabs:
+      - name: Month end
+        folder: close            # read as ~/work/clients/close
+
+  - name: Product
+    folder: ~/code/product
+    lead: claude --continue      # resume this folder's last conversation
+    tabs:
+      - name: Docs
+      - name: Website
+        folder: ~/code/website
+
+  - name: Home
+    folder: ~/home-admin

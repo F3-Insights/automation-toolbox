@@ -1,0 +1,20 @@
+# A starting herdr config. Link it into place (the setup skill does this):
+#   ln -s "$PWD/herdr/config/config.toml" ~/.config/herdr/config.toml   (from the repo root)
+# then run `herdr server reload-config` after each edit. Every key not set here keeps herdr's
+# default; `herdr --default-config` prints them all.
+
+# herdr's first-run step asks how you want to be told when an agent changes state. Leave this
+# line commented to see it; set it to false once you have chosen (the toast and sound keys below).
+# onboarding = false
+
+[session]
+# Resume each Claude pane into its own conversation after a herdr restart or a reboot. This is
+# herdr's default; it is written here so a change of default cannot turn it off unseen. It needs
+# the Claude integration (`herdr integration install claude`), which reports each session's id.
+resume_agents_on_restore = true
+
+# Uncomment to silence the pop-up and sound each time an agent changes state.
+# [ui.toast]
+# delivery = "off"
+# [ui.sound]
+# enabled = false

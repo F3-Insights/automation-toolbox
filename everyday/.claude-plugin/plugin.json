@@ -1,0 +1,16 @@
+{
+  "name": "everyday",
+  "description": "The skills for every session: get oriented in a folder, close a session so nothing is lost, office files, transcripts, memos and building your own skills.",
+  "author": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "homepage": "https://github.com/F3-Insights/automation-toolbox",
+  "repository": "https://github.com/F3-Insights/automation-toolbox",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "sessions",
+    "productivity",
+    "skills"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "herdr",
+  "description": "A terminal workspace for your agents: one herdr space per area of work, each with a Lead agent and a status pane, built from a layout file by herdr-up.",
+  "author": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "homepage": "https://github.com/F3-Insights/automation-toolbox",
+  "repository": "https://github.com/F3-Insights/automation-toolbox",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "herdr",
+    "terminal",
+    "agents",
+    "workspace"
+  ]
+}

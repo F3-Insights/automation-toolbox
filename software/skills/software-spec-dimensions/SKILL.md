@@ -206,3 +206,5 @@ Two constraints from that skill apply to every dimension written here: a spec ca
 - Security must cover the API endpoints
 - Testing must cover the acceptance criteria
 - Edge cases should reference other dimensions' failure modes
+
+The shape of dimension 8 (Testing Strategy) is adapted from `skills/engineering/to-spec` in mattpocock/skills (MIT License, Copyright (c) 2026 Matt Pocock); see LICENSE in this folder.

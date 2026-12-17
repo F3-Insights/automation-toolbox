@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""herdr-status-pane: a space's status board, for the right pane of its Lead tab.
+
+Usage: herdr-status-pane [--space ID] [--every SECONDS] [--once]
+
+Every minute (or --every), it clears the pane and shows, for the space it runs in ($HERDR_WORKSPACE_ID,
+or --space):
+  1. Agents: each agent in the space, blocked first (a blocked agent waits on your answer), then
+     working, done (finished, not yet seen) and idle, with the tab and what the agent's title says.
+  2. Next: the lines under the first "Next" heading of STATUS.md in the space's folder, if there is
+     one (the lead keeps that file).
+  3. Git: the branch and the count of changed files, when the folder is a git repository.
+  4. Next for you: one line, the most urgent thing above.
+It only reads. Any failure prints one line and the loop goes on. Stop it with ctrl+c.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+ORDER = {"blocked": 0, "working": 1, "done": 2, "idle": 3}
+
+
+def herdr(*args: str) -> dict:
+    """One herdr call; an error or a non-zero exit raises, so the board says so in one line."""
+    done = subprocess.run(["herdr", *args], capture_output=True, text=True, timeout=20)
+    answer = {}
+    for text in (t for t in (done.stdout, done.stderr) if t.strip()):  # an error's JSON is on stderr
+        try:
+            answer = json.loads(text) or {}
+            break
+        except json.JSONDecodeError:
+            continue
+    if done.returncode != 0 or "result" not in answer:
+        message = (answer.get("error") or {}).get("message") or (done.stderr or done.stdout).strip()[:200]
+        raise RuntimeError(f"herdr {' '.join(args[:2])}: {message}")
+    return answer["result"] or {}
+
+
+def status_next(folder: Path) -> list[str]:
+    path = folder / "STATUS.md"
+    if not path.is_file():
+        return []
+    lines, inside = [], False
+    for line in path.read_text(errors="replace").splitlines():
+        if re.match(r"#+\s", line):
+            if inside:
+                break
+            inside = bool(re.match(r"#+\s*(what is )?next", line, re.I))
+            continue
+        if inside and line.strip():
+            lines.append(line.strip())
+    return lines[:6]
+
+
+def git_line(folder: Path) -> str | None:
+    if not shutil.which("git"):
+        return None
+    branch = subprocess.run(["git", "-C", str(folder), "branch", "--show-current"], capture_output=True, text=True)
+    if branch.returncode != 0:
+        return None
+    changed = subprocess.run(["git", "-C", str(folder), "status", "--porcelain"], capture_output=True, text=True)
+    count = len([l for l in changed.stdout.splitlines() if l.strip()])
+    return f"{branch.stdout.strip() or '(detached)'}: {count} changed file{'s' if count != 1 else ''}"
+
+
+def board(space: str) -> str:
+    width = max(30, shutil.get_terminal_size((60, 20)).columns - 1)
+    out: list[str] = []
+
+    def say(text: str, indent: int = 0) -> None:
+        out.extend(textwrap.wrap(text, width, initial_indent=" " * indent, subsequent_indent=" " * (indent + 2))
+                   or [""])
+
+    spaces = {w["workspace_id"]: w for w in herdr("workspace", "list").get("workspaces") or []}
+    label = (spaces.get(space) or {}).get("label") or space
+    tabs = {t["tab_id"]: t.get("label") or "" for t in herdr("tab", "list", "--workspace", space).get("tabs") or []}
+    agents = [a for a in herdr("agent", "list").get("agents") or [] if a.get("workspace_id") == space]
+    agents.sort(key=lambda a: ORDER.get(a.get("agent_status"), 9))
+    say(f"{label}  {time.strftime('%H:%M')}")
+    say("")
+    say(f"Agents ({len(agents)})")
+    for a in agents:
+        title = a.get("terminal_title_stripped") or ""
+        say(f"{a.get('agent_status', '?'):8} {tabs.get(a.get('tab_id'), '?')}: {title}", 2)
+    if not agents:
+        say("none running", 2)
+    # The space's folder: this pane's, else the Lead tab's first pane's, else the space's first pane's.
+    me = os.environ.get("HERDR_PANE_ID")
+    panes = herdr("pane", "list", "--workspace", space).get("panes") or []
+    lead = [p for p in panes if tabs.get(p.get("tab_id")) == "Lead"]
+    mine = [p for p in panes if p.get("pane_id") == me]
+    folder = Path(next((p.get("cwd") for p in mine + lead + panes if p.get("cwd")), None) or os.getcwd())
+    nxt = status_next(folder)
+    if nxt:
+        say("")
+        say("Next (STATUS.md)")
+        for line in nxt:
+            say(line, 2)
+    git = git_line(folder)
+    if git:
+        say("")
+        say(f"Git  {git}")
+    blocked = [a for a in agents if a.get("agent_status") == "blocked"]
+    done = [a for a in agents if a.get("agent_status") == "done"]
+    if blocked:
+        first = f"answer the agent in {tabs.get(blocked[0].get('tab_id'), '?')}: it is waiting on you"
+    elif done:
+        first = f"read what the agent in {tabs.get(done[0].get('tab_id'), '?')} finished"
+    elif nxt:
+        first = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", nxt[0])
+    else:
+        first = "nothing waits on you"
+    say("")
+    say("Next for you")
+    say(first, 2)
+    return "\n".join(out)
+
+
+def main(argv: list[str]) -> int:
+    space = os.environ.get("HERDR_WORKSPACE_ID", "")
+    every, once = 60, "--once" in argv
+    for i, arg in enumerate(argv):
+        if arg == "--space" and i + 1 < len(argv):
+            space = argv[i + 1]
+        if arg == "--every" and i + 1 < len(argv):
+            if not argv[i + 1].isdigit():
+                print("herdr-status-pane: --every takes a number of seconds", file=sys.stderr)
+                return 2
+            every = max(5, int(argv[i + 1]))
+    if not space:
+        print("herdr-status-pane: run it inside a herdr pane, or name the space with --space ID", file=sys.stderr)
+        return 2
+    try:
+        while True:
+            failed = False
+            try:
+                text = board(space)
+            except Exception as exc:  # one line, and the loop goes on
+                text, failed = f"herdr-status-pane: {exc}", True
+            if once:
+                print(text)
+                return 1 if failed else 0
+            print("\033[2J\033[H" + text, flush=True)
+            time.sleep(every)
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

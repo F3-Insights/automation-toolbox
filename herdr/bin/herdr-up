@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""herdr-up: make the live herdr session match your layout file, one space at a time.
+
+Usage: herdr-up [--file PATH] [--space NAME] [--leads] [--dry-run]
+
+Reads the layout (default ~/.config/herdr/spaces.yaml; its format is in herdr/spaces.example.yaml)
+and, for each space in the file's order:
+  1. makes the space when no space has its name (case ignored), with a Lead tab: the lead's shell
+     on the left and herdr-status-pane on the right (the same steps as herdr-lead-tab, which it uses);
+  2. makes each tab under `tabs:` that the space lacks (matched by name, case ignored), in its folder.
+With --leads, it also starts each space's lead command (default `claude`) in the Lead tab's left
+pane, but only when that pane sits at an idle shell prompt.
+
+--space NAME limits the run to one space (repeat it for more). --dry-run prints the plan and
+changes nothing. It never closes, renames or moves anything it did not make in this run, and never
+types into a pane that runs something. A second run prints "nothing to do" for each space.
+Run it from anywhere: inside herdr it acts on the session it runs in, outside on the default one.
+Exit codes: 0 done, 1 a space failed (the others still ran), 2 a bad argument or layout file.
+"""
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import os
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def _load_lead_tab():
+    """herdr-lead-tab has no .py suffix, so load it by path; its build() is the one Lead tab logic."""
+    path = HERE / "herdr-lead-tab"
+    loader = importlib.machinery.SourceFileLoader("herdr_lead_tab", str(path))
+    spec = importlib.util.spec_from_loader("herdr_lead_tab", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+lead_tab = _load_lead_tab()
+HerdrError = lead_tab.HerdrError
+herdr = lead_tab.herdr
+
+
+class LayoutError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------------------------------------
+# The layout file: a small YAML subset (block mappings, block lists, plain or quoted scalars,
+# comments). Flow style ([a, b] or {a: b}), anchors, tags and multi-line strings are refused.
+
+def _scalar(text: str, lineno: int) -> str:
+    text = text.strip()
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+        return text[1:-1]
+    if text[:1] in ("[", "{", "&", "*", "!", "|", ">"):
+        raise LayoutError(f"line {lineno}: this layout format takes plain values only, not {text[:1]!r}")
+    return text
+
+
+def _strip_comment(line: str) -> str:
+    """Drop a comment: a # at the start, or one after a space and outside quotes."""
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+        elif ch == "#" and (i == 0 or line[i - 1] in " \t"):
+            return line[:i]
+    return line
+
+
+def parse_yaml(text: str):
+    lines = []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        if "\t" in raw[: len(raw) - len(raw.lstrip())]:
+            raise LayoutError(f"line {lineno}: indent with spaces, not tabs")
+        line = _strip_comment(raw).rstrip()
+        if line.strip():
+            lines.append((lineno, len(line) - len(line.lstrip()), line.strip()))
+    if not lines:
+        raise LayoutError("the file is empty")
+    value, pos = _block(lines, 0, lines[0][1])
+    if pos != len(lines):
+        raise LayoutError(f"line {lines[pos][0]}: unexpected indent")
+    return value
+
+
+def _block(lines, pos, indent):
+    if lines[pos][2].startswith("- ") or lines[pos][2] == "-":
+        return _list(lines, pos, indent)
+    return _mapping(lines, pos, indent)
+
+
+def _mapping(lines, pos, indent, first=None):
+    out: dict = {}
+    while pos < len(lines) or first:
+        if first:
+            lineno, col, text = first
+            first = None
+        else:
+            lineno, col, text = lines[pos]
+            if col < indent:
+                break
+            if col > indent:
+                raise LayoutError(f"line {lineno}: unexpected indent")
+            if text.startswith("-"):
+                raise LayoutError(f"line {lineno}: a list item where a key was expected")
+            pos += 1
+        match = re.match(r"([A-Za-z_][\w-]*)\s*:(?:\s+(.*))?$", text)
+        if not match:
+            raise LayoutError(f"line {lineno}: expected 'key: value'")
+        key, rest = match.group(1), match.group(2)
+        if key in out:
+            raise LayoutError(f"line {lineno}: {key!r} appears twice")
+        if rest:
+            out[key] = _scalar(rest, lineno)
+        elif pos < len(lines) and (lines[pos][1] > col or
+                                   (lines[pos][1] == col and lines[pos][2].startswith("-"))):
+            out[key], pos = _block(lines, pos, lines[pos][1])
+        else:
+            out[key] = ""
+    return out, pos
+
+
+def _list(lines, pos, indent):
+    out: list = []
+    while pos < len(lines):
+        lineno, col, text = lines[pos]
+        is_item = text.startswith("- ") or text == "-"
+        if col < indent or (col == indent and not is_item):
+            break
+        if col > indent:
+            raise LayoutError(f"line {lineno}: expected a list item ('- ') here")
+        pos += 1
+        rest = text[1:].strip()
+        if not rest:
+            raise LayoutError(f"line {lineno}: write the item's first key on the same line as '-'")
+        if re.match(r"[A-Za-z_][\w-]*\s*:(\s|$)", rest):
+            # A mapping item: its first key sits after "- ", the rest line up under it.
+            item_indent = col + (len(text) - len(rest))
+            item, pos = _mapping(lines, pos, item_indent, first=(lineno, item_indent, rest))
+            out.append(item)
+        else:
+            out.append(_scalar(rest, lineno))
+    return out, pos
+
+
+# ---------------------------------------------------------------------------------------------
+# The layout's meaning.
+
+SPACE_KEYS = {"name", "folder", "lead", "tabs"}
+TAB_KEYS = {"name", "folder"}
+
+
+def _folder(value: str, base: str | None) -> str:
+    path = Path(os.path.expanduser(value))
+    if not path.is_absolute():
+        path = Path(base or os.path.expanduser("~")) / path
+    return str(path.resolve())
+
+
+def load_layout(path: Path) -> list[dict]:
+    try:
+        data = parse_yaml(path.read_text())
+    except OSError as exc:
+        raise LayoutError(f"cannot read {path}: {exc.strerror}")
+    if not isinstance(data, dict) or set(data) != {"spaces"}:
+        raise LayoutError("the file must hold one top-level key, 'spaces:'")
+    if not isinstance(data["spaces"], list) or not data["spaces"]:
+        raise LayoutError("'spaces:' must be a list with at least one space")
+    spaces, seen = [], set()
+    for n, raw in enumerate(data["spaces"], 1):
+        if not isinstance(raw, dict):
+            raise LayoutError(f"space {n}: each space is a set of keys (name, folder, lead, tabs)")
+        unknown = set(raw) - SPACE_KEYS
+        if unknown:
+            raise LayoutError(f"space {n}: unknown key {sorted(unknown)[0]!r} (keys: name, folder, lead, tabs)")
+        name, folder = raw.get("name", ""), raw.get("folder", "")
+        if not isinstance(name, str) or not name.strip():
+            raise LayoutError(f"space {n}: 'name' is missing")
+        if not isinstance(folder, str) or not folder.strip():
+            raise LayoutError(f"space {name!r}: 'folder' is missing")
+        if name.casefold() in seen:
+            raise LayoutError(f"space {name!r} appears twice")
+        seen.add(name.casefold())
+        lead = raw.get("lead", "claude")
+        if not isinstance(lead, str) or not lead.strip():
+            raise LayoutError(f"space {name!r}: 'lead' must be a command, such as claude")
+        space_folder = _folder(folder, None)
+        tabs_raw = raw.get("tabs", [])
+        if tabs_raw == "":
+            tabs_raw = []
+        if not isinstance(tabs_raw, list):
+            raise LayoutError(f"space {name!r}: 'tabs:' must be a list")
+        tabs, tab_seen = [], {"lead"}
+        for m, tab in enumerate(tabs_raw, 1):
+            if not isinstance(tab, dict):
+                raise LayoutError(f"space {name!r}, tab {m}: each tab is a set of keys (name, folder)")
+            unknown = set(tab) - TAB_KEYS
+            if unknown:
+                raise LayoutError(f"space {name!r}, tab {m}: unknown key {sorted(unknown)[0]!r} (keys: name, folder)")
+            tab_name = tab.get("name", "")
+            if not isinstance(tab_name, str) or not tab_name.strip():
+                raise LayoutError(f"space {name!r}, tab {m}: 'name' is missing")
+            if tab_name.casefold() in tab_seen:
+                raise LayoutError(f"space {name!r}: tab {tab_name!r} appears twice, or is named Lead "
+                                  "(herdr-up makes the Lead tab itself)")
+            tab_seen.add(tab_name.casefold())
+            tabs.append({"name": tab_name.strip(),
+                         "folder": _folder(tab["folder"], space_folder) if tab.get("folder") else space_folder})
+        spaces.append({"name": name.strip(), "folder": space_folder, "lead": lead.strip(), "tabs": tabs})
+    return spaces
+
+
+# ---------------------------------------------------------------------------------------------
+# Making the session match.
+
+def find_space(name: str) -> dict | None:
+    spaces = herdr("workspace", "list").get("workspaces") or []
+    matches = [w for w in spaces if str(w.get("label", "")).casefold() == name.casefold()]
+    return matches[0] if matches else None
+
+
+def lead_pane(workspace_id: str) -> str | None:
+    """The left pane of the space's Lead tab: the top pane with the smallest x."""
+    tabs = herdr("tab", "list", "--workspace", workspace_id).get("tabs") or []
+    tab = next((t for t in tabs if t.get("label") == "Lead"), None)
+    if tab is None:
+        return None
+    first = next((p["pane_id"] for p in herdr("pane", "list", "--workspace", workspace_id).get("panes") or []
+                  if p.get("tab_id") == tab["tab_id"]), None)
+    if first is None:
+        return None
+    panes = herdr("pane", "layout", "--pane", first).get("layout", {}).get("panes") or []
+    if not panes:
+        return first
+    top = min(p["rect"]["y"] for p in panes)
+    return min((p for p in panes if p["rect"]["y"] == top), key=lambda p: p["rect"]["x"])["pane_id"]
+
+
+def bring_up(space: dict, dry: bool, leads: bool) -> list[str]:
+    name, folder = space["name"], space["folder"]
+    existed = find_space(name) is not None
+    did = lead_tab.build(name, folder, dry)
+    made_lead_tab = any(step in ("made tab Lead", "named its first tab Lead") for step in did)
+    live = find_space(name)
+    if live is None:  # only in a dry run: the space would be made, with every tab
+        did += [f"made tab {t['name']}" for t in space["tabs"]]
+        if leads:
+            did.append(f"started the lead ({space['lead']})")
+        return did
+    wid = live["workspace_id"]
+    have = {str(t.get("label", "")).casefold() for t in herdr("tab", "list", "--workspace", wid).get("tabs") or []}
+    for tab in space["tabs"]:
+        if tab["name"].casefold() in have:
+            continue
+        if not dry:
+            herdr("tab", "create", "--workspace", wid, "--cwd", tab["folder"], "--label", tab["name"], "--no-focus")
+        did.append(f"made tab {tab['name']}")
+    if leads:
+        pane = lead_pane(wid)
+        if pane is None:
+            if dry and (made_lead_tab or not existed):
+                did.append(f"started the lead ({space['lead']})")
+        elif lead_tab.wait_idle(pane, 10 if made_lead_tab else 0):
+            if not dry:
+                lead_tab.run_in(pane, space["lead"])
+            did.append(f"started the lead ({space['lead']})")
+    elif made_lead_tab and not dry:
+        did.append(f"lead ready: herdr-up --space {quote_name(name)} --leads")
+    return did
+
+
+def quote_name(name: str) -> str:
+    return name if re.fullmatch(r"[\w.-]+", name) else f'"{name}"'
+
+
+def default_file() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return Path(base) / "herdr" / "spaces.yaml"
+
+
+def parse_args(argv: list[str]):
+    opts = {"file": default_file(), "spaces": [], "dry": False, "leads": False}
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in ("-h", "--help"):
+            return None
+        if arg == "--dry-run":
+            opts["dry"] = True
+        elif arg == "--leads":
+            opts["leads"] = True
+        elif arg in ("--file", "--space"):
+            if i + 1 >= len(argv):
+                raise LayoutError(f"{arg} needs a value")
+            i += 1
+            if arg == "--file":
+                opts["file"] = Path(os.path.expanduser(argv[i]))
+            else:
+                opts["spaces"].append(argv[i])
+        else:
+            raise LayoutError(f"unknown argument {arg!r}")
+        i += 1
+    return opts
+
+
+def main(argv: list[str]) -> int:
+    try:
+        opts = parse_args(argv)
+        if opts is None:
+            print(__doc__)
+            return 0
+        layout = load_layout(opts["file"])
+    except LayoutError as exc:
+        print(f"herdr-up: {exc}", file=sys.stderr)
+        return 2
+    if opts["spaces"]:
+        wanted = {s.casefold() for s in opts["spaces"]}
+        known = {s["name"].casefold() for s in layout}
+        missing = sorted(wanted - known)
+        if missing:
+            print(f"herdr-up: no space named {missing[0]!r} in {opts['file']}", file=sys.stderr)
+            return 2
+        layout = [s for s in layout if s["name"].casefold() in wanted]
+    failed = False
+    for space in layout:
+        absent = [f for f in [space["folder"]] + [t["folder"] for t in space["tabs"]] if not Path(f).is_dir()]
+        if absent:
+            print(f"{space['name']}: skipped: {absent[0]} is not a folder", file=sys.stderr)
+            failed = True
+            continue
+        try:
+            did = bring_up(space, opts["dry"], opts["leads"])
+        except HerdrError as exc:
+            print(f"{space['name']}: failed: {exc}", file=sys.stderr)
+            failed = True
+            continue
+        print(f"{space['name']}: " + ("; ".join(did) if did else "nothing to do")
+              + (" (dry run)" if opts["dry"] else ""))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,37 @@
+# Starts your herdr server (session "default") whenever your Linux user session starts (on WSL:
+# whenever WSL starts), so after a reboot every space comes back and every Claude agent resumes,
+# with no window open. A herdr window, or a typed `herdr`, then attaches to it.
+#
+# Install (Linux or WSL with systemd). Copy it, so your edits stay out of the repo:
+#   mkdir -p ~/.config/systemd/user
+#   cp herdr/setup/herdr-server.service ~/.config/systemd/user/     (from the repo root)
+#   (edit the copy: see "Edit" below)
+#   sudo loginctl enable-linger "$USER"
+#   systemctl --user daemon-reload && systemctl --user enable herdr-server.service
+# Linger is required, not optional: without it the user manager, and this server with every agent
+# in it, stops when your last login session ends.
+# Check: systemctl --user status herdr-server.     Remove: systemctl --user disable herdr-server
+#
+# The condition skips the start when a default server already runs, so starting this unit never
+# touches a running herdr. Stopping the unit stops the server and every agent in it.
+#
+# Edit, in the copy: the herdr path in ExecCondition and ExecStart if `command -v herdr` is not
+# ~/.local/bin/herdr; on WSL, check the Windows folders in PATH exist (a service gets no PATH from
+# Windows, so panes could not find powershell.exe or cmd.exe); on plain Linux, delete the
+# Environment line.
+[Unit]
+Description=herdr server (default session)
+After=default.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+Environment="PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/mnt/c/Windows/system32:/mnt/c/Windows:/mnt/c/Windows/System32/WindowsPowerShell/v1.0"
+ExecCondition=/bin/sh -c '! %h/.local/bin/herdr session list --json 2>/dev/null | grep -q "\"name\":\"default\",\"running\":true"'
+ExecStart=%h/.local/bin/herdr server
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,16 @@
+{
+  "name": "setup",
+  "description": "The front door: checks your machine, adds this marketplace, installs the plugins you pick, and sets up herdr with you. Say \"set me up\".",
+  "author": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "homepage": "https://github.com/F3-Insights/automation-toolbox",
+  "repository": "https://github.com/F3-Insights/automation-toolbox",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "setup",
+    "onboarding",
+    "herdr"
+  ]
+}

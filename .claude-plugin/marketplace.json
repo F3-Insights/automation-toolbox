@@ -1,0 +1,40 @@
+{
+  "name": "f3-insights",
+  "owner": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "description": "Free agent skills and a terminal workspace setup for Claude Code, from F3 Insights.",
+  "plugins": [
+    {
+      "name": "setup",
+      "source": "./setup",
+      "description": "The front door: checks your machine, adds this marketplace, installs the plugins you pick, and sets up herdr with you. Say \"set me up\".",
+      "category": "setup"
+    },
+    {
+      "name": "herdr",
+      "source": "./herdr",
+      "description": "A terminal workspace for your agents: one herdr space per area of work, each with a Lead agent and a status pane, built from a layout file by herdr-up.",
+      "category": "workspace"
+    },
+    {
+      "name": "review",
+      "source": "./review",
+      "description": "A read-only reviewer agent and checklists that check finished work against its sources: figures, facts, completeness, a red-team pass and plain writing.",
+      "category": "quality"
+    },
+    {
+      "name": "software",
+      "source": "./software",
+      "description": "Skills for building software with Claude Code: specs, architecture, diagnosis, reviews, pull requests, releases and documentation.",
+      "category": "development"
+    },
+    {
+      "name": "everyday",
+      "source": "./everyday",
+      "description": "The skills for every session: get oriented in a folder, close a session so nothing is lost, office files, transcripts, memos and building your own skills.",
+      "category": "productivity"
+    }
+  ]
+}
