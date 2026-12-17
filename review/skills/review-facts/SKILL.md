@@ -1,11 +1,11 @@
 ---
 name: review-facts
-description: "Reference loaded by a department's reviewer, not for a user request: the facts checklist. Every claim an artifact makes is held against the sources the brief assigns and gets VERIFIED, NOT IN MY SOURCES or CONTRADICTED, with a verbatim quote and its location, then the significant facts the sources hold that the artifact leaves out. Run two reviewers on disjoint halves of the sources when there are many; for a late source, a diff against the earlier ledger. Not for re-deriving figures (review-numbers), missing standard elements (review-completeness) or how the audience will read it (review-red-team)."
+description: "Reference loaded by the reviewer agent review-check, not for a user request: the facts checklist. Every claim an artifact makes is held against the sources the brief assigns and gets VERIFIED, NOT IN MY SOURCES or CONTRADICTED, with a verbatim quote and its location, then the significant facts the sources hold that the artifact leaves out. Run two reviewers on disjoint halves of the sources when there are many; for a late source, a diff against the earlier ledger. Not for re-deriving figures (review-numbers), missing standard elements (review-completeness) or how the audience will read it (review-red-team)."
 ---
 
 # Review: facts
 
-The checklist a department's `<department>-reviewer` is briefed with when an artifact (a process map, memo, readout, recap, report or proposal) must be traced to its sources before it goes out. For every claim it says whether the assigned sources support it, say nothing about it, or contradict it, and proves each answer with a quote and its location. The job's own check section may add lines or set a return of its own (a claim ledger file, a verdict JSON); where it does, it wins, and the three verdicts below keep their exact spelling because scripts read them.
+The checklist the reviewer agent `review-check` is briefed with when an artifact (a process map, memo, readout, recap, report or proposal) must be traced to its sources before it goes out. For every claim it says whether the assigned sources support it, say nothing about it, or contradict it, and proves each answer with a quote and its location. The job's own check section may add lines or set a return of its own (a claim ledger file, a verdict JSON); where it does, it wins, and the three verdicts below keep their exact spelling because scripts read them.
 
 ## Inputs
 

@@ -5,7 +5,7 @@ description: Reads Excel workbooks, PDFs and PowerPoint decks for other skills a
 
 # Office files
 
-Three scripts. In a department plugin each is a command on PATH (`excel-handle`, `pdf-handle`, `powerpoint-handler`); elsewhere run the script in this skill's `scripts/` with `python3`. Each needs one package, declared at the top of the script, so `uv run` or `pipx run` installs it; with plain `python3` the package must be installed.
+Three scripts. With this plugin installed, each is a command on PATH (`excel-handle`, `pdf-handle`, `powerpoint-handler`); elsewhere run the script in this skill's `scripts/` with `python3`. Each needs one package, declared at the top of the script, so `uv run` or `pipx run` installs it; with plain `python3` the package must be installed.
 
 | Script | Package | What it does |
 |---|---|---|
@@ -50,4 +50,4 @@ Use `--with pypdf` or `--with python-pptx` for the others. Plain `python3 -I` ca
 
 ## A PDF a person opens
 
-A PDF that a person will open on Windows is exported by Word, Excel or PowerPoint on the Windows side, when the session can reach it: from WSL, a PowerShell call to the application's own export (Word's Save as PDF, `ExportAsFixedFormat`), the way `workbook-roll recalc` drives Excel. A PDF made by LibreOffice on Linux may not open normally on Windows. Use LibreOffice only as a fallback, and say so in the report.
+A PDF that a person will open on Windows is exported by Word, Excel or PowerPoint on the Windows side, when the session can reach it: from WSL, a PowerShell call to the application's own export (Word's Save as PDF, `ExportAsFixedFormat`). A PDF made by LibreOffice on Linux may not open normally on Windows. Use LibreOffice only as a fallback, and say so in the report.

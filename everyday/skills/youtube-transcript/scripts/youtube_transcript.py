@@ -1,6 +1,6 @@
 """Fetch a YouTube video's transcript and details, so nobody has to paste it by hand.
 
-Asks yt-dlp (an open-source program the owner installs; it is never imported) for the
+Asks yt-dlp (an open-source program you install; it is never imported) for the
 video's details, including its caption tracks, then downloads the caption track in the
 requested language: a track the uploader wrote first, YouTube's automatic captions second.
 Nothing about the video is downloaded but its text.
@@ -14,8 +14,8 @@ segment.
 
 Exit 1 when the video has no captions in that language; exit 3 when YouTube refuses for now
 with a rate limit (HTTP 429, from yt-dlp or the caption download): wait and retry later, the
-video is not at fault; exit 2 when yt-dlp is missing or fails otherwise, a caption download is
-redirected, or --out points inside the owner's vault (setting vault_dir). Environment: YT_DLP, the command to run yt-dlp (default: yt-dlp on PATH, else
+video is not at fault; exit 2 when yt-dlp is missing or fails otherwise, or a caption download is
+redirected. Environment: YT_DLP, the command to run yt-dlp (default: yt-dlp on PATH, else
 python3 -m yt_dlp).
 
     python3 youtube_transcript.py https://www.youtube.com/watch?v=VIDEO_ID --out /tmp/run/transcript.txt
@@ -30,7 +30,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -43,23 +42,6 @@ RATE_LIMIT_RE = re.compile(r"\b429\b|too many requests", re.I)
 def fail(message, code):
     print(message, file=sys.stderr)
     sys.exit(code)
-
-
-def settings(section=None):
-    """Owner settings from ~/.config/f3i-toolbox/settings.toml (or $F3I_TOOLBOX_SETTINGS)."""
-    path = Path(os.environ.get("F3I_TOOLBOX_SETTINGS", "~/.config/f3i-toolbox/settings.toml")).expanduser()
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        data = {}
-    return data.get(section, {}) if section else data
-
-
-def refuse_vault(out):
-    """Stop when --out points inside the owner's vault: notes enter it only through vault_inbox_write.py."""
-    vault = settings().get("vault_dir")
-    if vault and out.expanduser().resolve().is_relative_to(Path(vault).expanduser().resolve()):
-        fail("Refusing to write inside the vault (setting vault_dir); save elsewhere and file the note with vault_inbox_write.py.", 2)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -201,13 +183,11 @@ def main(argv=None):
     ap.add_argument("--paragraph-seconds", type=int, default=30)
     ap.add_argument("--out", type=Path, help="file to write (default: print)")
     args = ap.parse_args(argv)
-    if args.out:
-        refuse_vault(args.out)
 
     info = video_info(video_url(args.video))
     track, auto = pick_track(info, args.language)
     if not track:
-        fail(f"No {args.language} captions for this video; ask the owner to paste the transcript.", 1)
+        fail(f"No {args.language} captions for this video; paste the transcript by hand.", 1)
     raw = fetch(track["url"])
     segments = parse_json3(raw) if track["ext"] == "json3" else parse_vtt(raw)
     meta = details(info)

@@ -4,7 +4,7 @@ The reader file `unslop` reads when the reader is an engineer who has to act wit
 
 ## Who is reading
 
-A future engineer who opened this file because they have to do something. Often the owner months from now. Often a Claude session with no memory of the conversation that produced the text. Either way the reader cannot ask a follow-up question, and will act on whatever the file says.
+A future engineer who opened this file because they have to do something. Often you, months from now. Often a Claude session with no memory of the conversation that produced the text. Either way the reader cannot ask a follow-up question, and will act on whatever the file says.
 
 That fixes the standard. A sentence earns its place if it lets the reader act correctly.
 

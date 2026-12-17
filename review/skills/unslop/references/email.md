@@ -1,6 +1,6 @@
 # Email and short messages
 
-The reader file `unslop` reads when the text is addressed to named people and sent as a message rather than delivered as a document, client-facing or internal. A cover note carrying a contract is `proposal.md`, not this file. Apply the five universal principles in `SKILL.md` first, then everything below.
+The reader file `unslop` reads when the text is addressed to named people and sent as a message rather than delivered as a document, client-facing or internal. Apply the five universal principles in `SKILL.md` first, then everything below.
 
 ## Who is reading
 

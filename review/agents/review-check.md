@@ -44,7 +44,8 @@ Most work needs two: the main one, then `review-completeness`. Name the ones you
 2. Follow each checklist step by step. Recompute every figure you can from the sources; use
    `python3` for arithmetic, never a guess.
 3. Use Bash only to read and compute (`cat`, `grep`, `python3`, `git log`). Never write, move or
-   delete a file, install anything, or reach the network.
+   delete a file, install anything, or reach the network. For a tie-out, run the tie-out by hand as
+   `review-numbers` describes and return the table in your reply; never write the ledger.
 
 ## Output
 

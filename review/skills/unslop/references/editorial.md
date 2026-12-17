@@ -1,10 +1,10 @@
 # Editorial and marketing writing
 
-The reader file `unslop` reads when the owner is teaching or persuading an audience rather than handing a client work product: seminar and webinar scripts, LinkedIn posts, newsletter copy, landing pages, executive teaching decks, thought-leadership drafts. Apply the five universal principles in `SKILL.md` first, adjusted as below.
+The reader file `unslop` reads when you are teaching or persuading an audience rather than handing a client work product: seminar and webinar scripts, LinkedIn posts, newsletter copy, landing pages, executive teaching decks, thought-leadership drafts. Apply the five universal principles in `SKILL.md` first, adjusted as below.
 
 ## Who is reading
 
-The audience the owner describes (setting `audience`), for example finance leaders at mid-sized companies. By default, a business decision maker: a COO, a CFO, a division head, an operations lead. They chose to read this or they are sitting in a room where the owner is speaking. Nobody is paying for this particular page, so attention is the only currency, and it runs out fast.
+The audience you describe, for example finance leaders at mid-sized companies. By default, a business decision maker: a COO, a CFO, a division head, an operations lead. They chose to read this or they are sitting in a room where you are speaking. Nobody is paying for this particular page, so attention is the only currency, and it runs out fast.
 
 They are not AI enthusiasts. They have heard vendor pitches and discounted them. What they want is a way to think about a decision they already know they have to make. They came for the business outcome, and AI is how that outcome gets reached. They will forgive a rough edge. They will not forgive being sold to, being graded, or being walked through a paragraph that turns out to say nothing.
 
@@ -40,7 +40,7 @@ Example: "Option 1 is a project; Option 2 is a habit." Nothing in it is about th
 
 ### Show the concrete case before the lesson
 
-Goal: business audiences believe examples and discount claims. The owner teaches demo first and explanation second, and written editorial should follow the same order. An abstract claim followed by an example asks the reader to hold an unsupported idea in mind. The example first gives them something to hold.
+Goal: business audiences believe examples and discount claims. Good teaching goes demo first and explanation second, and written editorial should follow the same order. An abstract claim followed by an example asks the reader to hold an unsupported idea in mind. The example first gives them something to hold.
 
 Diagnostic question: by the end of the second sentence, has the reader been handed something they could picture, a number, a screen, a specific decision someone made? If the opening is still operating at the level of categories, move the example up.
 
@@ -58,7 +58,7 @@ Example: "Most ROI models miss this cost" becomes "AI introduces this cost categ
 
 Do not strip these while editing. They are the register.
 
-Opinions. If the owner thinks a tool is overhyped or an approach is wrong, that belongs on the page. Neutral survey writing is the sound of nobody.
+Opinions. If you think a tool is overhyped or an approach is wrong, that belongs on the page. Neutral survey writing is the sound of nobody.
 
 First person. "I" is correct here. So is naming what they have actually built, what they pay per month, and what they have not tried.
 

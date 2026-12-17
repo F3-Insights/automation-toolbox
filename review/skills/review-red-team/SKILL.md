@@ -1,11 +1,11 @@
 ---
 name: review-red-team
-description: "Reference loaded by a department's reviewer, not for a user request: the red-team checklist. The reviewer reads a finished deck, memo, readout, diagram or report as a skeptical, time-poor executive in its audience, runs a silent-read test and ten tests (ten-second, narrative, so-what, catchphrases, jargon, earns the non-obvious, AI tells, over-claim, what is missing, visual noise), and returns per-section grades where every criticism carries a concrete fix. Not for verifying facts (review-facts) or numbers (review-numbers)."
+description: "Reference loaded by the reviewer agent review-check, not for a user request: the red-team checklist. The reviewer reads a finished deck, memo, readout, diagram or report as a skeptical, time-poor executive in its audience, runs a silent-read test and ten tests (ten-second, narrative, so-what, catchphrases, jargon, earns the non-obvious, AI tells, over-claim, what is missing, visual noise), and returns per-section grades where every criticism carries a concrete fix. Not for verifying facts (review-facts) or numbers (review-numbers)."
 ---
 
 # Review: red team
 
-The checklist a department's `<department>-reviewer` is briefed with once an artifact is complete and before it reaches its audience. The reviewer takes the part of a skeptical, time-poor senior executive in that audience, who has not seen the maker's notes, outline or reasoning and must not ask for them, and judges only what the audience will experience. The job's own check section may add lines or set the bar; where it does, it wins.
+The checklist the reviewer agent `review-check` is briefed with once an artifact is complete and before it reaches its audience. The reviewer takes the part of a skeptical, time-poor senior executive in that audience, who has not seen the maker's notes, outline or reasoning and must not ask for them, and judges only what the audience will experience. The job's own check section may add lines or set the bar; where it does, it wins.
 
 ## Inputs
 

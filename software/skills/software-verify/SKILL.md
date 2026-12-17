@@ -1,6 +1,6 @@
 ---
 name: software-verify
-description: "The standard for proving a code change works: reproduce the problem before fixing it, hold the tests to a sufficient-tests bar (each acceptance point, edge cases, error paths, a regression test, the full suite, the running app for visible changes), run the repo's own declared checks, and keep the evidence. Use when building or testing a change, by hand or in the issue loop (`software-developer`), or for \"is this actually fixed\". For reviewing someone else's diff, use software-review."
+description: "The standard for proving a code change works: reproduce the problem before fixing it, hold the tests to a sufficient-tests bar (each acceptance point, edge cases, error paths, a regression test, the full suite, the running app for visible changes), run the repo's own declared checks, and keep the evidence. Use when building or testing a change, or for \"is this actually fixed\". For reviewing someone else's diff, use software-review."
 ---
 
 # Verifying a change
@@ -39,10 +39,10 @@ Tests are not sufficient when they:
 ## 3. The repo's own checks
 
 Run what the repo declares, in its order:
-- the check commands its agent file or README names (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING`), and `f3i check` where it vendors the design rules;
+- the check commands its agent file or README names (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING`);
 - otherwise what its CI workflow runs.
 
-A check you could not run is reported as not run, never as passed (F3-AGENT-4 in the issue loop).
+A check you could not run is reported as not run, never as passed.
 
 ## 4. Evidence
 

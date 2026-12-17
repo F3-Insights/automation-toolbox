@@ -14,7 +14,9 @@
 #                      is read from the space's folder)
 #
 # Rules: indent with spaces; put each key on its own line; a # starts a comment; quote a value
-# that starts with a special character ("..." or '...'). Lists in brackets, anchors and
+# that starts with a special character ("..." or '...'). A quote counts only as a value's first
+# character, so Bob's work needs no quotes. Inside '...', write '' for one quote. A backslash
+# goes in '...' or in a value with no quotes, not in "...". Lists in brackets, anchors and
 # multi-line values are not supported, and herdr-up says so with the line number.
 #
 # Run `herdr-up --dry-run` to see what it would do, then `herdr-up`. It adds what is missing and

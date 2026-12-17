@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A stand-in for the herdr CLI, for tests only. It keeps a session in a JSON file
-($FAKE_HERDR_STATE), answers the commands herdr-up and herdr-lead-tab use the way herdr does
-(JSON with a "result" key on stdout), and appends each call to $FAKE_HERDR_LOG, one JSON list a line.
+($FAKE_HERDR_STATE), answers the commands herdr-up, herdr-lead-tab and herdr-status-pane use the
+way herdr does (JSON with a "result" key on stdout), and appends each call to $FAKE_HERDR_LOG, one
+JSON list a line.
 It never talks to a real herdr server."""
 from __future__ import annotations
 
@@ -37,10 +38,10 @@ def opt(args: list[str], name: str) -> str | None:
     return args[args.index(name) + 1] if name in args else None
 
 
-def new_pane(state: dict, wid: str, tid: str, cwd: str, x: int) -> dict:
+def new_pane(state: dict, wid: str, tid: str, cwd: str, x: int, y: int = 0) -> dict:
     state["next"] += 1
     pane = {"pane_id": f"p{state['next']}", "workspace_id": wid, "tab_id": tid, "cwd": cwd,
-            "x": x, "running": None}
+            "x": x, "y": y, "running": None}
     state["panes"].append(pane)
     return pane
 
@@ -88,16 +89,19 @@ def main(args: list[str]) -> int:
     if cmd == ["pane", "layout"]:
         pane = next(p for p in state["panes"] if p["pane_id"] == opt(args, "--pane"))
         same = [p for p in state["panes"] if p["tab_id"] == pane["tab_id"]]
-        return ok({"layout": {"panes": [{"pane_id": p["pane_id"], "rect": {"x": p["x"], "y": 0}} for p in same]}})
+        return ok({"layout": {"panes": [{"pane_id": p["pane_id"], "rect": {"x": p["x"], "y": p.get("y", 0)}}
+                                        for p in same]}})
     if cmd == ["pane", "split"]:
         pane = next(p for p in state["panes"] if p["pane_id"] == args[2])
-        made = new_pane(state, pane["workspace_id"], pane["tab_id"], opt(args, "--cwd"), 100)
+        made = new_pane(state, pane["workspace_id"], pane["tab_id"], opt(args, "--cwd"), 100, pane.get("y", 0))
         save(state)
         return ok({"pane": {"pane_id": made["pane_id"]}})
     if cmd == ["pane", "process-info"]:
         pane = next(p for p in state["panes"] if p["pane_id"] == opt(args, "--pane"))
         procs = [{"pid": 10}] + ([{"pid": 11, "name": pane["running"]}] if pane["running"] else [])
         return ok({"process_info": {"shell_pid": 10, "foreground_processes": procs}})
+    if cmd == ["agent", "list"]:
+        return ok({"agents": state.get("agents", [])})
     if cmd == ["pane", "run"]:
         for pane in state["panes"]:
             if pane["pane_id"] == args[2]:

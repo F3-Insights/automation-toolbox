@@ -6,8 +6,9 @@ description: The front door of the F3 Insights automation toolbox. Checks the pe
 # Set someone up with the toolbox
 
 You are helping a person install this repo's Claude Code plugins and, if they want it, herdr, the
-terminal workspace their agents live in. Read the repo's `README.md` (the plugins, the platform
-table) and `AGENTS.md` (the rules) first. Work one step at a time: say what the step does and why
+terminal workspace their agents live in. If this skill runs from a clone, read the repo's
+`README.md` (the plugins, the platform table) and `AGENTS.md` (the rules) first; otherwise (a
+marketplace install with no clone) use the summary in this skill. Work one step at a time: say what the step does and why
 in one or two plain sentences, run it, check it, then move on.
 
 The person types every password, `sudo` command and sign-in. Ask before anything that downloads

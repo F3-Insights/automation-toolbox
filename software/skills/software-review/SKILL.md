@@ -1,6 +1,6 @@
 ---
 name: software-review
-description: "What an independent code review checks before a change ships, in order: does it solve the issue and only the issue, do the tests prove it (the software-verify bar), is it correct at the edges, does it fit the repo's conventions and recorded decisions, and is it secure; with what counts as a blocker and a security checklist by stack. Use for reviewing any diff, in the issue loop (`software-developer`) or by hand. For deeper security patterns, load software-security-knowledge."
+description: "What an independent code review checks before a change ships, in order: does it solve the issue and only the issue, do the tests prove it (the software-verify bar), is it correct at the edges, does it fit the repo's conventions and recorded decisions, and is it secure; with what counts as a blocker and a security checklist by stack. Use for reviewing any diff. For deeper security patterns, load software-security-knowledge."
 ---
 
 # Reviewing a change
@@ -57,5 +57,5 @@ Load the `software-security-knowledge` skill for the stack-specific checks (Supa
 
   Each finding names the file, the line, the problem and the concrete fix.
 - **PASS** otherwise. Minor findings may ride with a PASS.
-- **Outside this change:** something you notice that the diff did not cause or touch is not a finding. List it after the verdict and mark the ones worth their own issue: a defect in code the repository's scope contract keeps in scope, or a security problem anywhere. Style nits, hypotheticals and enhancements to out-of-scope areas stay in the review. In the issue loop the reviewer opens no issue; the lead decides (`software-issue-loop`, section Issues an agent opens).
+- **Outside this change:** something you notice that the diff did not cause or touch is not a finding. List it after the verdict and mark the ones worth their own issue: a defect in code the repository's scope contract keeps in scope, or a security problem anywhere. Style nits, hypotheticals and enhancements to out-of-scope areas stay in the review.
 - The verdict is for one head commit. Say which.

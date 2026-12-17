@@ -1,6 +1,6 @@
 {
   "name": "software",
-  "description": "Skills for building software with Claude Code: specs, architecture, diagnosis, reviews, pull requests, releases and documentation.",
+  "description": "Skills for building software with Claude Code: questions a spec must answer, architecture, bug diagnosis, grilling a plan against the docs, code and security review, verification, pull requests and documentation.",
   "author": {
     "name": "F3 Insights",
     "url": "https://f3insights.com"

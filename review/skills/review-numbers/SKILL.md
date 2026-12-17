@@ -1,11 +1,11 @@
 ---
 name: review-numbers
-description: "Reference loaded by a department's reviewer, not for a user request: the numbers checklist for a package before it leaves (results memo, board deck, lender package, variance report, forecast, schedule). Every quoted figure is re-derived from the sources, sums and offsets tested, the same figure checked across documents with report-tieout, and every movement since the prior version listed, returned as a findings list by severity with what was not checked. Not for qualitative claims (review-facts); for a quick cross-report figure match alone, report-tieout."
+description: "Reference loaded by the reviewer agent review-check, not for a user request: the numbers checklist for a package before it leaves (results memo, board deck, lender package, variance report, forecast, schedule). Every quoted figure is re-derived from the sources, sums and offsets tested, the same figure checked across documents with report-tieout, and every movement since the prior version listed, returned as a findings list by severity with what was not checked. Not for qualitative claims (review-facts); for a quick cross-report figure match alone, report-tieout."
 ---
 
 # Review: numbers
 
-The checklist a department's `<department>-reviewer` is briefed with for the last read before a reporting package goes out: every number the sources do not support, every internal sum that does not add, every place where two documents in the package quote the same thing differently. The cross-document half runs the `report-tieout` command from the `report-tieout` skill, which every department holding this skill also holds; the reviewer is granted `Bash(report-tieout:*)` for it. The job's own check section may add lines; where it does, it wins.
+The checklist the reviewer agent `review-check` is briefed with for the last read before a reporting package goes out: every number the sources do not support, every internal sum that does not add, every place where two documents in the package quote the same thing differently. The cross-document half runs the `report-tieout` command from the `report-tieout` skill in the same plugin. The job's own check section may add lines; where it does, it wins.
 
 ## Inputs
 

@@ -84,7 +84,8 @@ uses it.
 
 ## Coming back after a reboot
 
-Three pieces make a reboot cost nothing:
+Three pieces bring your spaces, tabs and Claude conversations back after a reboot. A job that was
+running when the machine went down is cut off; you start it again.
 
 1. **The Claude integration**, so each Claude pane resumes its own conversation:
    `herdr integration install claude`, then `herdr integration status` shows `claude: current`.

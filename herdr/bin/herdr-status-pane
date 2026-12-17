@@ -26,6 +26,14 @@ import time
 from pathlib import Path
 
 ORDER = {"blocked": 0, "working": 1, "done": 2, "idle": 3}
+GIT_TIMEOUT = 10  # seconds; a git that hangs (a network drive, a lock) must not stop the board
+# Terminal escape sequences (CSI and OSC) first, then every other control character.
+CONTROL = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|[\x00-\x1f\x7f-\x9f]")
+
+
+def clean(text: str) -> str:
+    """Text from a file or an agent's title, safe to print: no control characters or escapes."""
+    return CONTROL.sub("", text.replace("\t", " "))
 
 
 def herdr(*args: str) -> dict:
@@ -63,10 +71,15 @@ def status_next(folder: Path) -> list[str]:
 def git_line(folder: Path) -> str | None:
     if not shutil.which("git"):
         return None
-    branch = subprocess.run(["git", "-C", str(folder), "branch", "--show-current"], capture_output=True, text=True)
-    if branch.returncode != 0:
-        return None
-    changed = subprocess.run(["git", "-C", str(folder), "status", "--porcelain"], capture_output=True, text=True)
+    try:
+        branch = subprocess.run(["git", "-C", str(folder), "branch", "--show-current"],
+                                capture_output=True, text=True, timeout=GIT_TIMEOUT)
+        if branch.returncode != 0:
+            return None
+        changed = subprocess.run(["git", "-C", str(folder), "status", "--porcelain"],
+                                 capture_output=True, text=True, timeout=GIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return f"git did not answer within {GIT_TIMEOUT} seconds"
     count = len([l for l in changed.stdout.splitlines() if l.strip()])
     return f"{branch.stdout.strip() or '(detached)'}: {count} changed file{'s' if count != 1 else ''}"
 
@@ -76,7 +89,7 @@ def board(space: str) -> str:
     out: list[str] = []
 
     def say(text: str, indent: int = 0) -> None:
-        out.extend(textwrap.wrap(text, width, initial_indent=" " * indent, subsequent_indent=" " * (indent + 2))
+        out.extend(textwrap.wrap(clean(text), width, initial_indent=" " * indent, subsequent_indent=" " * (indent + 2))
                    or [""])
 
     spaces = {w["workspace_id"]: w for w in herdr("workspace", "list").get("workspaces") or []}
@@ -95,7 +108,7 @@ def board(space: str) -> str:
     # The space's folder: this pane's, else the Lead tab's first pane's, else the space's first pane's.
     me = os.environ.get("HERDR_PANE_ID")
     panes = herdr("pane", "list", "--workspace", space).get("panes") or []
-    lead = [p for p in panes if tabs.get(p.get("tab_id")) == "Lead"]
+    lead = [p for p in panes if tabs.get(p.get("tab_id"), "").casefold() == "lead"]
     mine = [p for p in panes if p.get("pane_id") == me]
     folder = Path(next((p.get("cwd") for p in mine + lead + panes if p.get("cwd")), None) or os.getcwd())
     nxt = status_next(folder)
@@ -144,7 +157,7 @@ def main(argv: list[str]) -> int:
             try:
                 text = board(space)
             except Exception as exc:  # one line, and the loop goes on
-                text, failed = f"herdr-status-pane: {exc}", True
+                text, failed = clean(f"herdr-status-pane: {exc}"), True
             if once:
                 print(text)
                 return 1 if failed else 0

@@ -1,6 +1,6 @@
 ---
 name: report-tieout
-description: "Check that a set of monthly reports (results memo, board deck, lender package, variance report, dashboard export) quote the same consolidated figures for the same months: reads each file, writes a CSV ledger of every quoted figure and runs `report-tieout`; the judgment is which figure is right. Use for \"do the reports all match\", after one report was re-run, or as the last step before a package is sent. To re-derive figures from source, brief the department's reviewer with the review-numbers checklist."
+description: "Check that a set of monthly reports (results memo, board deck, lender package, variance report, dashboard export) quote the same consolidated figures for the same months: reads each file, writes a CSV ledger of every quoted figure and runs `report-tieout`; the judgment is which figure is right. Use for \"do the reports all match\", after one report was re-run, or as the last step before a package is sent. To re-derive figures from source, brief the reviewer agent review-check with the review-numbers checklist."
 argument-hint: "[folder or files] [metric, e.g. Consolidated EBITDA] [tolerance]"
 allowed-tools: Read, Glob, Grep, Write, Bash(report-tieout:*), Bash(python3:*)
 ---
@@ -19,7 +19,7 @@ The usual failure: several documents each quote EBITDA by month, some were re-ru
    report-tieout ledger.csv --metric "Consolidated EBITDA" --tolerance 500
    ```
 
-   In a department plugin `report-tieout` is the command on PATH; elsewhere run the skill's `scripts/report_tieout.py` with `python3`.
+   With this plugin installed, `report-tieout` is a command on PATH; elsewhere run the skill's `scripts/report_tieout.py` with `python3`.
 
    Tolerance is the rounding the reports themselves use: $1 for a workbook, $500 when the deck rounds to the nearest thousand, $50,000 when it rounds to the nearest $0.1M. Run once per metric that matters, or with no `--metric` for all of them.
 4. **Decide which is right, per disagreement.** For every period the kit flags, name the source of truth (the GL export or the model that feeds the reports), state its figure, and mark each report as current or stale against it. The kit finds the spread; only a person with the ledger open says which end is correct.
@@ -28,10 +28,10 @@ The usual failure: several documents each quote EBITDA by month, some were re-ru
 ## Rules
 
 - **Every figure in the package goes in the ledger**, including the ones you expect to match. A report that quotes EBITDA for eight months and not the ninth is a finding (`missing`), because the reader will assume the ninth exists.
-- **Never edit a client report to make it tie.** The note says what to re-run; the model owner re-runs it. Re-issuing a shared file follows `product-costing-revision`.
+- **Never edit a client report to make it tie.** The note says what to re-run; the model owner re-runs it.
 - **Name the metric the way the client does** and keep the mapping you used in the note, so the next month's run reuses it.
 - **A tie within tolerance is a tie.** Do not report a $12 spread on a deck rounded to thousands as a finding; do report it if the workbook shows it.
 
 ## Output
 
-`ledger.csv` beside the package (dated, `tieout-ledger-YYYY-MM-DD.csv`), the kit's output pasted into the note, and the note itself, in the `comms-client-status-update` voice when it goes to the client and plain when it stays internal.
+`ledger.csv` beside the package (dated, `tieout-ledger-YYYY-MM-DD.csv`), the kit's output pasted into the note, and the note itself, written for the client when it goes to the client and plain when it stays internal.

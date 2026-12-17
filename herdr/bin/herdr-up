@@ -51,26 +51,57 @@ class LayoutError(Exception):
 # ---------------------------------------------------------------------------------------------
 # The layout file: a small YAML subset (block mappings, block lists, plain or quoted scalars,
 # comments). Flow style ([a, b] or {a: b}), anchors, tags and multi-line strings are refused.
+# A quote opens a quoted value only as the value's first character; elsewhere it is plain text, so
+# `name: Bob's work  # mine` is "Bob's work". In single quotes, '' is one quote, as in YAML. A
+# backslash inside double quotes is refused: YAML reads it as an escape, which this subset does
+# not, so such a value goes in single quotes or without quotes.
+
+# Where a line's value starts: after an optional "- " and an optional "key: ".
+VALUE_START = re.compile(r"\s*(?:-\s+)?(?:[A-Za-z_][\w-]*\s*:\s+)?")
+
 
 def _scalar(text: str, lineno: int) -> str:
     text = text.strip()
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+    if text[:1] == '"':
+        if "\\" in text:
+            raise LayoutError(f"line {lineno}: a backslash inside double quotes is not supported; "
+                              "use single quotes or no quotes")
+        if len(text) < 2 or text.find('"', 1) != len(text) - 1:
+            raise LayoutError(f"line {lineno}: a value that starts with \" must end with it, with nothing after")
         return text[1:-1]
+    if text[:1] == "'":
+        out, i = [], 1
+        while i < len(text):
+            if text[i] == "'":
+                if text[i + 1:i + 2] != "'":
+                    break
+                i += 1
+            out.append(text[i])
+            i += 1
+        if i != len(text) - 1:
+            raise LayoutError(f"line {lineno}: a value that starts with ' must end with it, with nothing after")
+        return "".join(out)
     if text[:1] in ("[", "{", "&", "*", "!", "|", ">"):
         raise LayoutError(f"line {lineno}: this layout format takes plain values only, not {text[:1]!r}")
     return text
 
 
 def _strip_comment(line: str) -> str:
-    """Drop a comment: a # at the start, or one after a space and outside quotes."""
-    quote = None
-    for i, ch in enumerate(line):
-        if quote:
-            if ch == quote:
-                quote = None
-        elif ch in "\"'":
-            quote = ch
-        elif ch == "#" and (i == 0 or line[i - 1] in " \t"):
+    """Drop a comment: a # at the start, or one after a space and outside a quoted value."""
+    i = VALUE_START.match(line).end()
+    if line[i:i + 1] in ('"', "'"):
+        quote, i = line[i], i + 1
+        while i < len(line):
+            if line[i] == quote:
+                if quote == "'" and line[i + 1:i + 2] == "'":
+                    i += 2
+                    continue
+                break
+            i += 1
+        i += 1  # past the closing quote
+    start = i
+    for i in range(start, len(line)):
+        if line[i] == "#" and (i == 0 or line[i - 1] in " \t"):
             return line[:i]
     return line
 
@@ -184,6 +215,8 @@ def load_layout(path: Path) -> list[dict]:
         name, folder = raw.get("name", ""), raw.get("folder", "")
         if not isinstance(name, str) or not name.strip():
             raise LayoutError(f"space {n}: 'name' is missing")
+        if name.strip().startswith("-"):
+            raise LayoutError(f"space {n}: a name cannot start with '-' (herdr would read it as an option)")
         if not isinstance(folder, str) or not folder.strip():
             raise LayoutError(f"space {name!r}: 'folder' is missing")
         if name.casefold() in seen:
@@ -208,6 +241,9 @@ def load_layout(path: Path) -> list[dict]:
             tab_name = tab.get("name", "")
             if not isinstance(tab_name, str) or not tab_name.strip():
                 raise LayoutError(f"space {name!r}, tab {m}: 'name' is missing")
+            if tab_name.strip().startswith("-"):
+                raise LayoutError(f"space {name!r}, tab {m}: a name cannot start with '-' "
+                                  "(herdr would read it as an option)")
             if tab_name.casefold() in tab_seen:
                 raise LayoutError(f"space {name!r}: tab {tab_name!r} appears twice, or is named Lead "
                                   "(herdr-up makes the Lead tab itself)")
@@ -230,7 +266,7 @@ def find_space(name: str) -> dict | None:
 def lead_pane(workspace_id: str) -> str | None:
     """The left pane of the space's Lead tab: the top pane with the smallest x."""
     tabs = herdr("tab", "list", "--workspace", workspace_id).get("tabs") or []
-    tab = next((t for t in tabs if t.get("label") == "Lead"), None)
+    tab = next((t for t in tabs if str(t.get("label", "")).casefold() == "lead"), None)
     if tab is None:
         return None
     first = next((p["pane_id"] for p in herdr("pane", "list", "--workspace", workspace_id).get("panes") or []

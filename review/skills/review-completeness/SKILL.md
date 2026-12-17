@@ -1,11 +1,11 @@
 ---
 name: review-completeness
-description: "Reference loaded by a department's reviewer, not for a user request: the completeness checklist. A process map, workflow, requirements list or close checklist is walked against a standard reference model, element by element, and returns a coverage table and about fifteen prioritized questions phrased ready to ask the client, citing instead the ones the sources already answer. It looks for missing standard elements, not inefficiencies. Not for checking claims against sources (review-facts) or how the audience will read it (review-red-team)."
+description: "Reference loaded by the reviewer agent review-check, not for a user request: the completeness checklist. A process map, workflow, requirements list or close checklist is walked against a standard reference model, element by element, and returns a coverage table and about fifteen prioritized questions phrased ready to ask the client, citing instead the ones the sources already answer. It looks for missing standard elements, not inefficiencies. Not for checking claims against sources (review-facts) or how the audience will read it (review-red-team)."
 ---
 
 # Review: completeness
 
-The checklist a department's `<department>-reviewer` is briefed with after the facts check and before an artifact goes in front of the client. Its one question: what does any real business in this situation have to handle that this document does not mention? It audits for missing standard elements, not for inefficiencies, quality or style. The job's own check section may add lines; where it does, it wins.
+The checklist the reviewer agent `review-check` is briefed with after the facts check and before an artifact goes in front of the client. Its one question: what does any real business in this situation have to handle that this document does not mention? It audits for missing standard elements, not for inefficiencies, quality or style. The job's own check section may add lines; where it does, it wins.
 
 ## Inputs
 
@@ -14,7 +14,6 @@ The checklist a department's `<department>-reviewer` is briefed with after the f
   - *Order to cash*: quote, order entry, credit check, fulfilment, shipping and freight, invoicing, returns, damage claims, change orders, cancellations, credit memos, collections, cash application, dispute handling, revenue recognition.
   - *Procure to pay*: requisition, approval, PO, receiving, three-way match, invoice exceptions, vendor onboarding, payment runs, early-pay discounts, returns to vendor, accruals for received-not-invoiced, 1099 or tax reporting.
   - *Month-end close*: cutoff, subledger close, bank reconciliation, accruals and reversals, prepaids, fixed assets and depreciation, intercompany, revenue recognition, payroll tie-out, tax provision, variance review, management reporting, sign-off.
-  - Proposal to contract, record to report, and fuller versions of these: the `reference-process-models` skill, where the department holds it.
   - Anything else: FAIL with the fix "supply the reference model"; never invent one.
 - **The sources** the artifact was built from (optional): used to answer questions before asking them.
 

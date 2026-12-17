@@ -1,14 +1,14 @@
 ---
 name: software-spec-dimensions
-description: "Reference loaded by software-deep-spec and spec reviews, not for a user request: the ten dimensions a feature specification covers, with what to include in each and the level of detail expected. Consult it when writing or reviewing a feature spec."
+description: "Reference loaded when writing or reviewing a spec, not for a user request: the ten dimensions a feature specification covers, with what to include in each and the level of detail expected. Consult it when writing or reviewing a feature spec."
 user-invocable: false
 ---
 
 # Spec dimensions
 
-Reference material. It defines the ten dimensions every feature spec addresses and what each one is expected to say. The `software-deep-spec` skill writes a spec against it, one dimension at a time.
+Reference material. It defines the ten dimensions every feature spec addresses and what each one is expected to say. Write a spec against it one dimension at a time.
 
-Two constraints from that skill apply to every dimension written here: a spec carries no file paths and no code snippets, except a prototype snippet that encodes a decision more precisely than prose; and the testing dimension is written against test seams confirmed with the owner before any dimension is drafted.
+Two constraints apply to every dimension written here: a spec carries no file paths and no code snippets, except a prototype snippet that encodes a decision more precisely than prose; and the testing dimension is written against test seams confirmed with the owner before any dimension is drafted.
 
 ## The 10 Dimensions
 

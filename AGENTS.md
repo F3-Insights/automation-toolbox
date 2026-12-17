@@ -16,9 +16,10 @@ AI agent (Claude Code, Codex or another) working here, or with the tools it sets
   client's name, no machine names, no paths under a particular home folder, no internal URLs (only
   https://f3insights.com and this repo's GitHub page), no tokens, no session links. Credit is
   "F3 Insights".
-- **Working alone.** A skill here needs only Claude Code, git, Python 3 and, for herdr, herdr. It
-  names no private service, and a skill that can use an optional tool says what it skips without
-  it.
+- **Working alone.** A skill here needs only Claude Code, git, Python 3.9 or later and, for herdr,
+  herdr. Two need more: `office-files` needs openpyxl, pypdf and python-pptx, and
+  `youtube-transcript` needs yt-dlp; each skill says how to install them. A skill names no private
+  service, and a skill that can use an optional tool says what it skips without it.
 - **Covering every platform.** Each step says what it does on Windows with WSL, macOS and Linux,
   and what does not apply where. Native Windows: the plugins work, herdr installs, but this repo's
   herdr commands and restart setup need WSL; say so rather than guess.

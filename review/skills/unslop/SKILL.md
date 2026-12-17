@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: "Edits any drafted text so it reads as written by a careful professional for its one reader, by principle rather than rule list, and covers all five readers: a paying client's deliverable (deck, report-out, readout), an email or short message, a proposal, SOW, MSA or the note carrying it, editorial or marketing writing (posts, seminar scripts, landing pages), and technical writing for engineers (README, ADR, commit message, PR text). Applies the five universal principles, then reads the one reader file that fits. Must apply to any drafted writing; use for \"unslop this\", \"tighten this\", \"make it sound less like AI\". It edits and drafts nothing: a new email is comms-draft-email, a reply comms-reply-to-email, a proposal bd-proposal-workstream, a PR body's structure software-pr."
+description: "Edits any drafted text so it reads as written by a careful professional for its one reader, by principle rather than rule list, and covers four readers: a paying client's deliverable (deck, report-out, readout), an email or short message, editorial or marketing writing (posts, seminar scripts, landing pages), and technical writing for engineers (README, ADR, commit message, PR text). Applies the five universal principles, then reads the one reader file that fits. Must apply to any drafted writing; use for \"unslop this\", \"tighten this\", \"make it sound less like AI\". It edits and drafts nothing; for a PR body's structure, use software-pr."
 ---
 
 # Unslop
@@ -38,7 +38,6 @@ Each principle states the goal, then the question to ask of a sentence. Apply th
 |---|---|
 | `references/deliverable.md` | Billed work product handed to a client who will act on it: decks, report-outs, executive updates, findings readouts, workshop summaries. |
 | `references/email.md` | Addressed to named people and sent as a message rather than delivered as a document, client-facing or internal. |
-| `references/proposal.md` | Creating, limiting or pricing an obligation: proposals, SOWs, MSAs, exhibits, and the cover notes that carry them. |
 | `references/editorial.md` | Teaching or persuading a reader rather than handing them work product: seminar scripts, posts, newsletters, landing pages, teaching decks, thought leadership. |
 | `references/technical.md` | For an engineer who has to act without asking: READMEs, ADRs, glossaries, design docs, code comments, runbooks, commit messages, PR descriptions. |
 
@@ -47,7 +46,7 @@ caller that names the reader, as in "`unslop` (email)", has chosen the file; rea
 
 ## Steps
 
-1. [judgment] Read the whole text. Decide who receives it and what they will do with it. That decides the reader file, not the format of the text: a deck can be editorial, an email can carry a contract term. Say in one line which file you chose so the user can override. If the text mixes readers (a deck with a contract slide, an email that attaches a proposal), split it and edit each part under its own file. If the reader is genuinely unclear, state your assumption in one line and proceed; ask only when the two candidate readers would produce different edits.
+1. [judgment] Read the whole text. Decide who receives it and what they will do with it. That decides the reader file, not the format of the text: a deck can be editorial, an email can carry a finding. Say in one line which file you chose so the user can override. If the text mixes readers (a deck with a teaching section, an email that carries a readout), split it and edit each part under its own file. If the reader is genuinely unclear, state your assumption in one line and proceed; ask only when the two candidate readers would produce different edits.
 2. [judgment] Read that one reader file from `references/`, and not the others.
 3. [judgment] Edit by principle: the five questions above, then the reader file's principles, keep list and mechanics. Preserve meaning. Compress, do not cut substance.
 4. [judgment] Scan `references/symptoms.md`. A match is a prompt to ask the relevant principle's question, never an automatic edit. A word on the metaphor list that the document defines and uses consistently stays.
@@ -60,6 +59,6 @@ The edited text, then a short list of what changed and why, grouped by principle
 
 ## Never
 
-- Add voice, opinion or texture to text whose reader did not ask for it. Deliverables, proposals and technical docs are finished when every sentence carries a fact the reader needs and nothing else; only `references/editorial.md` carries guidance on voice.
+- Add voice, opinion or texture to text whose reader did not ask for it. Deliverables and technical docs are finished when every sentence carries a fact the reader needs and nothing else; only `references/editorial.md` carries guidance on voice.
 - Drop a fact, number, name, defined term or commitment to make the text shorter.
 - Draft the text itself. A new email, a reply, a proposal or a PR body comes from its own skill, then comes here.

@@ -1,6 +1,6 @@
 {
   "name": "everyday",
-  "description": "The skills for every session: get oriented in a folder, close a session so nothing is lost, office files, transcripts, memos and building your own skills.",
+  "description": "The skills for every session: session-orient to get oriented in a folder, session-close to end a session, and commands that read Excel, PDF and PowerPoint files, meeting transcripts and YouTube captions.",
   "author": {
     "name": "F3 Insights",
     "url": "https://f3insights.com"

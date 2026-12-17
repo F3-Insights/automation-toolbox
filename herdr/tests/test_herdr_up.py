@@ -1,4 +1,5 @@
-"""Tests for herdr-up. Run from the repo root: python3 -m unittest discover -s herdr/tests -v
+"""Tests for herdr-up, herdr-lead-tab and herdr-status-pane. Run from the repo root:
+python3 -m unittest discover -s herdr/tests -v
 
 Every herdr call goes to tests/fake_herdr.py through a `herdr` wrapper put first on PATH; a test
 stops before it runs anything if `herdr` would resolve to anything else."""
@@ -13,26 +14,30 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
 HERDR_DIR = TESTS.parent
 HERDR_UP = HERDR_DIR / "bin" / "herdr-up"
+LEAD_TAB = HERDR_DIR / "bin" / "herdr-lead-tab"
+STATUS_PANE = HERDR_DIR / "bin" / "herdr-status-pane"
 EXAMPLE = HERDR_DIR / "spaces.example.yaml"
 # Variables that point a real herdr at a live session; the runs below never carry them.
 HERDR_VARS = ("HERDR_SOCKET_PATH", "HERDR_SESSION", "HERDR_PANE_ID", "HERDR_TAB_ID",
               "HERDR_WORKSPACE_ID", "HERDR_ENV")
 
 
-def load_module():
-    loader = importlib.machinery.SourceFileLoader("herdr_up", str(HERDR_UP))
-    spec = importlib.util.spec_from_loader("herdr_up", loader)
+def load_module(name: str, path: Path):
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
     return module
 
 
-herdr_up = load_module()
+herdr_up = load_module("herdr_up", HERDR_UP)
+status_pane = load_module("herdr_status_pane", STATUS_PANE)
 
 
 class LayoutParsing(unittest.TestCase):
@@ -79,6 +84,34 @@ class LayoutParsing(unittest.TestCase):
             "spaces:\n\t- name: A\n": "spaces, not tabs",
             "spaces:\n  - name: A\n    folder: /tmp\n    tabs:\n      - folder: /tmp\n": "tab 1: 'name' is missing",
             "spaces:\n  - name: A\n    folder: /tmp\n    lead:\n": "'lead' must be a command",
+        }
+        for text, reason in cases.items():
+            with self.subTest(text=text):
+                with self.assertRaises(herdr_up.LayoutError) as caught:
+                    herdr_up.load_layout(self.write(text))
+                self.assertIn(reason, str(caught.exception))
+
+    def test_a_quote_inside_a_plain_value_is_plain_text(self):
+        path = self.write("spaces:\n  - name: Bob's work   # mine\n    folder: /tmp\n"
+                          "    tabs:\n      - name: It's \"done\" # a comment\n")
+        spaces = herdr_up.load_layout(path)
+        self.assertEqual(spaces[0]["name"], "Bob's work")
+        self.assertEqual(spaces[0]["tabs"][0]["name"], 'It\'s "done"')
+
+    def test_quoted_values(self):
+        path = self.write("spaces:\n  - name: 'Bob''s # work'  # mine\n    folder: '/tmp/a\\b'\n")
+        spaces = herdr_up.load_layout(path)
+        self.assertEqual(spaces[0]["name"], "Bob's # work")
+        self.assertEqual(spaces[0]["folder"], str(Path("/tmp/a\\b").resolve()))
+
+    def test_bad_quotes_and_names_are_refused(self):
+        cases = {
+            'spaces:\n  - name: "a\\b"\n    folder: /tmp\n': "backslash inside double quotes",
+            'spaces:\n  - name: "a" b\n    folder: /tmp\n': "must end with it",
+            "spaces:\n  - name: 'Bob's work'\n    folder: /tmp\n": "must end with it",
+            'spaces:\n  - name: "open\n    folder: /tmp\n': "must end with it",
+            "spaces:\n  - name: -x\n    folder: /tmp\n": "cannot start with '-'",
+            "spaces:\n  - name: A\n    folder: /tmp\n    tabs:\n      - name: --help\n": "cannot start with '-'",
         }
         for text, reason in cases.items():
             with self.subTest(text=text):
@@ -222,6 +255,88 @@ class AgainstFakeHerdr(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("Clients: failed: herdr tab create failed: refused by the test", done.stderr)
         self.assertIn("Home: made space Home", done.stdout)
+
+    def run_tool(self, tool: Path, *args: str) -> subprocess.CompletedProcess:
+        self.log.write_text("")
+        return subprocess.run([sys.executable, str(tool), *args],
+                              capture_output=True, text=True, env=self.env, timeout=60)
+
+    def test_lead_tab_split_top_and_bottom_never_types_into_the_lead(self):
+        folder = str(self.folders["clients"])
+        self.set_state({"next": 100,
+                        "workspaces": [{"workspace_id": "w1", "label": "Clients"}],
+                        "tabs": [{"tab_id": "t1", "workspace_id": "w1", "label": "Lead"}],
+                        "panes": [{"pane_id": "p2", "workspace_id": "w1", "tab_id": "t1", "cwd": folder,
+                                   "x": 0, "y": 50, "running": None},
+                                  {"pane_id": "p1", "workspace_id": "w1", "tab_id": "t1", "cwd": folder,
+                                   "x": 0, "y": 0, "running": None}]})
+        done = self.run_tool(LEAD_TAB, "Clients", folder)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        splits = [c for c in self.calls() if c[:2] == ["pane", "split"]]
+        self.assertEqual([c[2] for c in splits], ["p1"])  # the top pane, not the bottom one
+        runs = [c for c in self.calls() if c[:2] == ["pane", "run"]]
+        self.assertEqual(len(runs), 1)
+        self.assertNotIn(runs[0][2], ("p1", "p2"))
+        again = self.run_tool(LEAD_TAB, "Clients", folder)
+        self.assertEqual(again.stdout.strip(), "Clients: nothing to do")
+
+    def test_lead_tab_is_found_whatever_its_case(self):
+        folder = str(self.folders["clients"])
+        self.set_state({"next": 100,
+                        "workspaces": [{"workspace_id": "w1", "label": "Clients"}],
+                        "tabs": [{"tab_id": "t1", "workspace_id": "w1", "label": "lead"}],
+                        "panes": [{"pane_id": "p1", "workspace_id": "w1", "tab_id": "t1", "cwd": folder,
+                                   "x": 0, "y": 0, "running": None},
+                                  {"pane_id": "p2", "workspace_id": "w1", "tab_id": "t1", "cwd": folder,
+                                   "x": 100, "y": 0, "running": "herdr-status-pane"}]})
+        done = self.run_up("--space", "Clients", "--leads")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.tab_labels("Clients"), ["lead", "Month end"])
+        runs = [c for c in self.calls() if c[:2] == ["pane", "run"]]
+        self.assertEqual(runs, [["pane", "run", "p1", "claude"]])
+
+    def test_lead_tab_with_no_pane_fails_with_a_reason(self):
+        self.set_state({"next": 100,
+                        "workspaces": [{"workspace_id": "w1", "label": "Clients"}],
+                        "tabs": [{"tab_id": "t1", "workspace_id": "w1", "label": "Lead"}],
+                        "panes": []})
+        done = self.run_tool(LEAD_TAB, "Clients", str(self.folders["clients"]))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("has no pane", done.stderr)
+
+    def test_lead_tab_refuses_a_name_that_starts_with_a_dash(self):
+        done = self.run_tool(LEAD_TAB, "-x", str(self.folders["clients"]))
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("cannot start with '-'", done.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_status_pane_prints_no_control_characters(self):
+        folder = self.folders["clients"]
+        (folder / "STATUS.md").write_text("# Next\n- fix \x1b[31mred\x1b[0m\x07 thing\n")
+        self.set_state({"next": 100,
+                        "workspaces": [{"workspace_id": "w1", "label": "Clients"}],
+                        "tabs": [{"tab_id": "t1", "workspace_id": "w1", "label": "Lead"}],
+                        "panes": [{"pane_id": "p1", "workspace_id": "w1", "tab_id": "t1", "cwd": str(folder),
+                                   "x": 0, "y": 0, "running": None}],
+                        "agents": [{"workspace_id": "w1", "tab_id": "t1", "agent_status": "working",
+                                    "terminal_title_stripped": "\x1b]0;evil\x07title\x1b[2J"}]})
+        done = self.run_tool(STATUS_PANE, "--once", "--space", "w1")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Lead: title", done.stdout)
+        self.assertIn("fix red thing", done.stdout)
+        self.assertFalse([ch for ch in done.stdout if ch != "\n" and (ord(ch) < 32 or 127 <= ord(ch) < 160)])
+
+
+class StatusPaneGit(unittest.TestCase):
+    def test_a_git_that_hangs_times_out(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        git = tmp / "git"
+        git.write_text("#!/bin/sh\nsleep 5\n")
+        git.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{tmp}{os.pathsep}{os.environ.get('PATH', '')}"}), \
+                mock.patch.object(status_pane, "GIT_TIMEOUT", 0.5):
+            self.assertEqual(status_pane.git_line(tmp), "git did not answer within 0.5 seconds")
 
 
 if __name__ == "__main__":

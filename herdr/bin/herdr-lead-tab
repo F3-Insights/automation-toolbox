@@ -83,16 +83,41 @@ def wait_idle(pane_id: str, seconds: float) -> bool:
         time.sleep(0.5)
 
 
+def tab_panes(pane_id: str) -> list[dict]:
+    """Every pane of the tab that holds pane_id, from herdr's layout of that tab."""
+    return herdr("pane", "layout", "--pane", pane_id).get("layout", {}).get("panes") or []
+
+
+def top_left(pane_id: str) -> str:
+    """The tab's top left-hand pane (the lead's place)."""
+    panes = tab_panes(pane_id)
+    if not panes:
+        return pane_id
+    top = min(p["rect"]["y"] for p in panes)
+    return min((p for p in panes if p["rect"]["y"] == top), key=lambda p: p["rect"]["x"])["pane_id"]
+
+
 def right_pane(pane_id: str) -> str | None:
-    """The tab's top right-hand pane (the status pane's place), from herdr's layout of the tab."""
-    panes = herdr("pane", "layout", "--pane", pane_id).get("layout", {}).get("panes") or []
+    """The tab's top right-hand pane (the status pane's place). None when the top row holds one
+    pane (the tab is not split, or is split top and bottom): that pane is the lead's own."""
+    panes = tab_panes(pane_id)
     if len(panes) < 2:
         return None
     top = min(p["rect"]["y"] for p in panes)
-    return max((p for p in panes if p["rect"]["y"] == top), key=lambda p: p["rect"]["x"])["pane_id"]
+    pick = max((p for p in panes if p["rect"]["y"] == top), key=lambda p: p["rect"]["x"])
+    if pick["rect"]["x"] <= min(p["rect"]["x"] for p in panes):
+        return None
+    return pick["pane_id"]
+
+
+def check_name(name: str) -> None:
+    """herdr would read a name that starts with "-" as an option, so refuse it here."""
+    if name.startswith("-"):
+        raise HerdrError(f"a space or tab name cannot start with '-': {name!r}")
 
 
 def build(name: str, folder: str, dry: bool) -> list[str]:
+    check_name(name)
     did: list[str] = []
     spaces = herdr("workspace", "list").get("workspaces") or []
     matches = [w for w in spaces if str(w.get("label", "")).casefold() == name.casefold()]
@@ -108,7 +133,7 @@ def build(name: str, folder: str, dry: bool) -> list[str]:
     else:
         wid = matches[0]["workspace_id"]
         tab = next((t for t in herdr("tab", "list", "--workspace", wid).get("tabs") or []
-                    if t.get("label") == "Lead"), None)
+                    if str(t.get("label", "")).casefold() == "lead"), None)
         if tab is None:
             if dry:
                 return ["made tab Lead", "split it", "started the status pane"]
@@ -116,12 +141,15 @@ def build(name: str, folder: str, dry: bool) -> list[str]:
             tab, first = made["tab"], made["root_pane"]["pane_id"]
             did.append("made tab Lead")
         else:
-            first = next(p["pane_id"] for p in herdr("pane", "list", "--workspace", wid).get("panes") or []
-                         if p.get("tab_id") == tab["tab_id"])
+            first = next((p["pane_id"] for p in herdr("pane", "list", "--workspace", wid).get("panes") or []
+                          if p.get("tab_id") == tab["tab_id"]), None)
+            if first is None:
+                raise HerdrError(f"the {tab.get('label')} tab of {name!r} has no pane")
     status, fresh = right_pane(first), False
     if status is None:
         if dry:
             return did + ["split the Lead tab", "started the status pane"]
+        first = top_left(first)
         wait_idle(first, 10)
         status = herdr("pane", "split", first, "--direction", "right", "--ratio", STATUS_RATIO,
                        "--cwd", folder, "--no-focus")["pane"]["pane_id"]
@@ -143,6 +171,9 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     name, folder = args[0], str(Path(os.path.expanduser(args[1])).resolve())
+    if name.startswith("-"):
+        print(f"herdr-lead-tab: a space name cannot start with '-': {name!r}", file=sys.stderr)
+        return 2
     if not Path(folder).is_dir():
         print(f"herdr-lead-tab: {folder} is not a folder", file=sys.stderr)
         return 2
