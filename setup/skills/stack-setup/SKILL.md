@@ -26,7 +26,7 @@ and runs an installer. Never read or print a token or key.
      Ubuntu` in an administrator PowerShell, a restart, a Linux user, Claude Code installed inside
      Ubuntu, this repo cloned again there) and recommend WSL. If they want the plugins only, go on
      without herdr.
-2. [script] The basics, each with its version: `git --version`; `python3 --version` (3.8 or
+2. [script] The basics, each with its version: `git --version`; `python3 --version` (3.9 or
    later); `claude --version`; on WSL and Linux, `ps -p 1 -o comm=` (systemd or not, which herdr's
    auto-start needs). For anything missing, give the one install line for their platform (README,
    "Before you start") and let them run it.

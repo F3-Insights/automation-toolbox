@@ -50,7 +50,7 @@ into a busy pane), `herdr agent start` in a Lead pane it made, and read-only com
 ## Steps
 
 1. [judgment] Find the platform and what it has: `uname -a`; on Linux `grep -i microsoft
-   /proc/version` (WSL); `ps -p 1 -o comm=` (`systemd` or not); `python3 --version` (3.8 or
+   /proc/version` (WSL); `ps -p 1 -o comm=` (`systemd` or not); `python3 --version` (3.9 or
    later) and `git --version`; `command -v claude`. On macOS, `python3` may open the Xcode tools
    prompt: let the person accept it. Say which path they are on:
    - **macOS or Linux:** the whole setup.
