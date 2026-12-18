@@ -1,0 +1,16 @@
+{
+  "name": "everyday",
+  "description": "The skills for every session: session-orient to get oriented in a folder, session-close to end a session, and commands that read Excel, PDF and PowerPoint files, meeting transcripts and YouTube captions.",
+  "author": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "homepage": "https://github.com/F3-Insights/automation-toolbox",
+  "repository": "https://github.com/F3-Insights/automation-toolbox",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "sessions",
+    "productivity",
+    "skills"
+  ]
+}

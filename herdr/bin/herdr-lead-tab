@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""herdr-lead-tab: give a space a Lead tab: a shell on the left for the space's lead agent, and
+the status pane on the right (35% wide).
+
+Usage: herdr-lead-tab NAME DIR [--dry-run]
+
+Makes the space NAME (working folder DIR) when no space has that label (case ignored), adds a tab
+labelled Lead when the space has none (herdr adds it after the space's other tabs), splits the Lead
+tab when it has one pane, and starts herdr-status-pane in its top right-hand pane. When that pane
+sits at a shell prompt (after a restart, for example), it starts the status pane again. It never
+closes or moves anything and never types into a pane that runs something. A second run prints
+"nothing to do". Run it from anywhere: inside herdr it acts on the session it runs in, outside on
+the default session.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STATUS_RATIO = "0.65"  # herdr's ratio is the share the split pane keeps: the status pane gets 35%
+
+
+class HerdrError(Exception):
+    pass
+
+
+def call(*args: str) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["herdr", *args], capture_output=True, text=True, timeout=30)
+    except FileNotFoundError:
+        raise HerdrError("herdr is not on PATH (install it from https://herdr.dev)")
+    except subprocess.TimeoutExpired:
+        raise HerdrError(f"herdr {' '.join(args[:2])} did not answer within 30 seconds")
+
+
+def failure(done: subprocess.CompletedProcess) -> str:
+    for text in (t for t in (done.stdout, done.stderr) if t.strip()):  # an error's JSON is on stderr
+        try:
+            return (json.loads(text).get("error") or {}).get("message") or text.strip()[:300]
+        except (json.JSONDecodeError, AttributeError):
+            return text.strip()[:300]
+    return f"exit {done.returncode}"
+
+
+def herdr(*args: str) -> dict:
+    done = call(*args)
+    try:
+        answer = json.loads(done.stdout) if done.stdout.strip() else {}
+    except json.JSONDecodeError:
+        answer = {}
+    if done.returncode != 0 or "result" not in answer:
+        raise HerdrError(f"herdr {' '.join(args[:2])} failed: {failure(done)}")
+    return answer["result"]
+
+
+def run_in(pane_id: str, command: str) -> None:
+    """herdr pane run prints nothing when it works, so it is judged by its exit code."""
+    done = call("pane", "run", pane_id, command)
+    if done.returncode != 0:
+        raise HerdrError(f"herdr pane run failed: {failure(done)}")
+
+
+def idle_shell(pane_id: str) -> bool:
+    info = herdr("pane", "process-info", "--pane", pane_id).get("process_info") or {}
+    shell, procs = info.get("shell_pid"), info.get("foreground_processes") or []
+    return bool(shell) and bool(procs) and all(p.get("pid") == shell for p in procs)
+
+
+def wait_idle(pane_id: str, seconds: float) -> bool:
+    """A new pane's shell runs its start-up files first; wait up to `seconds` for its prompt."""
+    deadline = time.time() + seconds
+    while True:
+        if idle_shell(pane_id):
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.5)
+
+
+def tab_panes(pane_id: str) -> list[dict]:
+    """Every pane of the tab that holds pane_id, from herdr's layout of that tab."""
+    return herdr("pane", "layout", "--pane", pane_id).get("layout", {}).get("panes") or []
+
+
+def top_left(pane_id: str) -> str:
+    """The tab's top left-hand pane (the lead's place)."""
+    panes = tab_panes(pane_id)
+    if not panes:
+        return pane_id
+    top = min(p["rect"]["y"] for p in panes)
+    return min((p for p in panes if p["rect"]["y"] == top), key=lambda p: p["rect"]["x"])["pane_id"]
+
+
+def right_pane(pane_id: str) -> str | None:
+    """The tab's top right-hand pane (the status pane's place). None when the top row holds one
+    pane (the tab is not split, or is split top and bottom): that pane is the lead's own."""
+    panes = tab_panes(pane_id)
+    if len(panes) < 2:
+        return None
+    top = min(p["rect"]["y"] for p in panes)
+    pick = max((p for p in panes if p["rect"]["y"] == top), key=lambda p: p["rect"]["x"])
+    if pick["rect"]["x"] <= min(p["rect"]["x"] for p in panes):
+        return None
+    return pick["pane_id"]
+
+
+def check_name(name: str) -> None:
+    """herdr would read a name that starts with "-" as an option, so refuse it here."""
+    if name.startswith("-"):
+        raise HerdrError(f"a space or tab name cannot start with '-': {name!r}")
+
+
+def build(name: str, folder: str, dry: bool) -> list[str]:
+    check_name(name)
+    did: list[str] = []
+    spaces = herdr("workspace", "list").get("workspaces") or []
+    matches = [w for w in spaces if str(w.get("label", "")).casefold() == name.casefold()]
+    if len(matches) > 1:
+        raise HerdrError(f"{len(matches)} spaces are labelled {name!r}; rename one first")
+    if not matches:
+        if dry:
+            return [f"made space {name}", "named its first tab Lead", "split it", "started the status pane"]
+        made = herdr("workspace", "create", "--cwd", folder, "--label", name, "--no-focus")
+        tab, first = made["tab"], made["root_pane"]["pane_id"]
+        herdr("tab", "rename", tab["tab_id"], "Lead")
+        did += [f"made space {name}", "named its first tab Lead"]
+    else:
+        wid = matches[0]["workspace_id"]
+        tab = next((t for t in herdr("tab", "list", "--workspace", wid).get("tabs") or []
+                    if str(t.get("label", "")).casefold() == "lead"), None)
+        if tab is None:
+            if dry:
+                return ["made tab Lead", "split it", "started the status pane"]
+            made = herdr("tab", "create", "--workspace", wid, "--cwd", folder, "--label", "Lead", "--no-focus")
+            tab, first = made["tab"], made["root_pane"]["pane_id"]
+            did.append("made tab Lead")
+        else:
+            first = next((p["pane_id"] for p in herdr("pane", "list", "--workspace", wid).get("panes") or []
+                          if p.get("tab_id") == tab["tab_id"]), None)
+            if first is None:
+                raise HerdrError(f"the {tab.get('label')} tab of {name!r} has no pane")
+    status, fresh = right_pane(first), False
+    if status is None:
+        if dry:
+            return did + ["split the Lead tab", "started the status pane"]
+        first = top_left(first)
+        wait_idle(first, 10)
+        status = herdr("pane", "split", first, "--direction", "right", "--ratio", STATUS_RATIO,
+                       "--cwd", folder, "--no-focus")["pane"]["pane_id"]
+        did.append("split the Lead tab")
+        fresh = True
+    if wait_idle(status, 10 if fresh else 0):
+        did.append("started the status pane")
+        if not dry:
+            run_in(status, shlex.quote(str(HERE / "herdr-status-pane")))
+    elif fresh:
+        did.append("status pane not started (its shell was not ready): run this again")
+    return did
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry-run" in argv
+    args = [a for a in argv if a != "--dry-run"]
+    if len(args) != 2 or args[0] in ("-h", "--help"):
+        print(__doc__)
+        return 2
+    name, folder = args[0], str(Path(os.path.expanduser(args[1])).resolve())
+    if name.startswith("-"):
+        print(f"herdr-lead-tab: a space name cannot start with '-': {name!r}", file=sys.stderr)
+        return 2
+    if not Path(folder).is_dir():
+        print(f"herdr-lead-tab: {folder} is not a folder", file=sys.stderr)
+        return 2
+    try:
+        did = build(name, folder, dry)
+    except HerdrError as exc:
+        print(f"herdr-lead-tab: {exc}", file=sys.stderr)
+        return 1
+    print(f"{name}: " + ("; ".join(did) if did else "nothing to do") + (" (dry run)" if dry else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

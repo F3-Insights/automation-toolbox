@@ -1,6 +1,6 @@
 ---
 name: software-clean-docs
-description: Audits a repository's documentation, proposes a restructured layout grouped by risk, and executes only the groups the owner approves. Use when a repo's docs have drifted or CLAUDE.md has grown unwieldy. It moves and deletes files, so only the owner starts it. The target layout is software-doc-standards; to edit one document's prose, use unslop-technical.
+description: Audits a repository's documentation, proposes a restructured layout grouped by risk, and executes only the groups the owner approves. Use when a repo's docs have drifted or CLAUDE.md has grown unwieldy. It moves and deletes files, so only the owner starts it. The target layout is software-doc-standards; to edit one document's prose, use unslop (technical).
 argument-hint: '(no arguments)'
 disable-model-invocation: true
 ---

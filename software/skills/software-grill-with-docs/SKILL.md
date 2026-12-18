@@ -1,6 +1,6 @@
 ---
 name: software-grill-with-docs
-description: "A grilling session that challenges a plan against the existing domain model, sharpens terminology, and updates the documentation (CONTEXT.md, ADRs) inline as decisions crystallise. Use when the user wants to stress-test a plan against their project's language and documented decisions. Not for writing a full feature specification; use software-deep-spec."
+description: "A grilling session that challenges a plan against the existing domain model, sharpens terminology, and updates the documentation (CONTEXT.md, ADRs) inline as decisions crystallise. Use when the user wants to stress-test a plan against their project's language and documented decisions. Not for writing a full feature specification."
 ---
 
 <what-to-do>

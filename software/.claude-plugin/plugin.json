@@ -1,5 +1,16 @@
 {
   "name": "software",
-  "description": "Software development: the issue-loop software factory, issue harvest, releases and the portfolio review, with the skills and commands they use.",
-  "version": "0.1.0"
+  "description": "Skills for building software with Claude Code: questions a spec must answer, architecture, bug diagnosis, grilling a plan against the docs, code and security review, verification, pull requests and documentation.",
+  "author": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "homepage": "https://github.com/F3-Insights/automation-toolbox",
+  "repository": "https://github.com/F3-Insights/automation-toolbox",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "software",
+    "engineering",
+    "specs"
+  ]
 }

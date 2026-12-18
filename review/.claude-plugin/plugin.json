@@ -1,0 +1,16 @@
+{
+  "name": "review",
+  "description": "A read-only reviewer agent and checklists that check finished work against its sources: figures, facts, completeness, a red-team pass and plain writing.",
+  "author": {
+    "name": "F3 Insights",
+    "url": "https://f3insights.com"
+  },
+  "homepage": "https://github.com/F3-Insights/automation-toolbox",
+  "repository": "https://github.com/F3-Insights/automation-toolbox",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "review",
+    "checks",
+    "quality"
+  ]
+}
